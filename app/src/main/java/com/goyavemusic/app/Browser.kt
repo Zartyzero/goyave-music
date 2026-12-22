@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.*
@@ -42,6 +43,12 @@ class Browser(private val activity: Activity) {
 
     private fun tweak(web: WebView, url: String) {
         if (tweaks) applyTweaks(web, url)
+        // Phone-width layout when tweaks are on, zoomed-out desktop page otherwise.
+        if (Uri.parse(url).host == "open.spotify.com") {
+            val viewport = if (tweaks) "width=device-width,initial-scale=1" else "width=800"
+            web.evaluateJavascript(
+                "document.querySelector('meta[name=viewport]')?.setAttribute('content','$viewport')", null)
+        }
     }
 
     fun open(target: Platform) {
@@ -49,7 +56,19 @@ class Browser(private val activity: Activity) {
         platform = target
         choosing = false
         prefs.edit().putString("platform", target.name).apply()
-        if (reload) (view ?: create().also { view = it }).loadUrl(target.url)
+        if (reload) {
+            val web = view ?: create().also { view = it }
+            web.settings.userAgentString = userAgent(target)
+            web.loadUrl(target.url)
+        }
+    }
+
+    // Same as a browser's "Desktop site": phone browsers may only get previews from Spotify.
+    private fun userAgent(target: Platform): String {
+        val default = WebSettings.getDefaultUserAgent(activity)
+        val chrome = Regex("Chrome/([0-9]+)").find(default)?.groupValues?.get(1)
+        if (target != Platform.SPOTIFY || chrome == null) return default
+        return "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chrome.0.0.0 Safari/537.36"
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -57,6 +76,10 @@ class Browser(private val activity: Activity) {
         layoutParams = ViewGroup.LayoutParams(-1, -1)
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
+        settings.useWideViewPort = true
+        settings.loadWithOverviewMode = true
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
         settings.allowFileAccess = false
         settings.allowContentAccess = false
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
