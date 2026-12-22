@@ -12,6 +12,7 @@ import android.webkit.*
 import androidx.compose.runtime.*
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import org.json.JSONObject
 
 /** Owns the single WebView, so switching app tabs does not reload the page. */
 class Browser(private val activity: Activity) {
@@ -51,12 +52,48 @@ class Browser(private val activity: Activity) {
         }
     }
 
+    var track by mutableStateOf<Track?>(null)
+        private set
+
+    fun refreshTrack() {
+        val web = view ?: return
+        if (web.windowVisibility == View.VISIBLE) web.evaluateJavascript(READ_TRACK) { track = parseTrack(it) }
+    }
+
+    private fun js(code: String) { view?.evaluateJavascript(code, null) }
+
+    fun send(command: Command) {
+        val selector = if (platform == Platform.SPOTIFY) command.spotify else command.youtube
+        js("document.querySelector(${JSONObject.quote(selector)})?.click()")
+    }
+
+    // Spotify's pages change without a reload, so the music keeps playing.
+    private fun spotifyGo(path: String) =
+        js("history.pushState({}, '', $path); dispatchEvent(new PopStateEvent('popstate'))")
+
+    fun spotifyHome() = spotifyGo("'/'")
+
+    fun toggleLibrary() = js("document.documentElement.classList.toggle('goyave-library')")
+
+    fun search(query: String) {
+        val q = JSONObject.quote(query.trim())
+        if (platform == Platform.SPOTIFY) spotifyGo("'/search/' + encodeURIComponent($q)")
+        else js("""(() => {
+            const box = document.querySelector('ytmusic-search-box input');
+            if (!box) { location.href = '/search?q=' + encodeURIComponent($q); return; }
+            box.value = $q;
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+            box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, bubbles: true }));
+        })()""")
+    }
+
     fun open(target: Platform) {
         val reload = view == null || target != platform
         platform = target
         choosing = false
         prefs.edit().putString("platform", target.name).apply()
         if (reload) {
+            track = null
             val web = view ?: create().also { view = it }
             web.settings.userAgentString = userAgent(target)
             web.loadUrl(target.url)
@@ -147,6 +184,7 @@ class Browser(private val activity: Activity) {
         exitFullscreen()
         val web = view ?: return
         view = null
+        track = null
         canGoBack = false
         canGoForward = false
         progress = 100

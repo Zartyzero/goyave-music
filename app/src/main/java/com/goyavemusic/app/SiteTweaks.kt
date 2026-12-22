@@ -13,6 +13,7 @@ html, body { overscroll-behavior: none !important; }
 """
 
 private const val YOUTUBE_MUSIC = """
+html.goyave-has-track ytmusic-player-bar { display: none !important; }
 ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer { display: none !important; }
 ytmusic-carousel-shelf-renderer, ytmusic-shelf-renderer {
     content-visibility: auto; contain-intrinsic-size: auto 280px; }
@@ -32,25 +33,17 @@ $GRID > :has([data-testid="now-playing-bar"]), $GRID > [data-testid="now-playing
     grid-area: gy-bar !important; min-width: 0 !important; }
 #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id, $GRID > :has(> #Desktop_PanelContainer_Id),
 #global-nav-bar a[href*="download"], [data-testid="upgrade-button"] { display: none !important; }
-[data-testid="now-playing-bar"] { min-width: 0 !important; height: auto !important; }
-[data-testid="now-playing-bar"] > div { flex-direction: column !important; height: auto !important; }
-[data-testid="now-playing-bar"] > div > div { width: 100% !important; min-width: 0 !important; }
-[data-testid="now-playing-bar"] > div > div:last-child { display: none !important; }
-#goyave-lib { position: fixed; right: 8px; bottom: 140px; z-index: 9999; border: 0;
-    border-radius: 20px; padding: 10px 16px; background: #8BD450; color: #102000; }
+html.goyave-has-track [data-testid="now-playing-bar"] { display: none !important; }
+body:has([data-testid="user-widget-link"]) #global-nav-bar { display: none !important; }
 html.goyave-library #Desktop_LeftSidebar_Id { display: flex !important; position: fixed !important;
-    inset: 64px 0 150px 0 !important; width: auto !important; z-index: 9998 !important;
+    inset: 0 !important; width: auto !important; z-index: 9998 !important;
     background: #121212 !important; }
 """
 
-// Adds the Library button once, and closes the library after a choice.
-private const val LIBRARY_BUTTON = """
-if (location.host === 'open.spotify.com' && document.body && !document.getElementById('goyave-lib')) {
-    const b = document.createElement('button');
-    b.id = 'goyave-lib';
-    b.textContent = 'Library';
-    b.onclick = () => document.documentElement.classList.toggle('goyave-library');
-    document.body.appendChild(b);
+// Closes the library after a choice.
+private const val LIBRARY_CLOSE = """
+if (!window.goyaveLibrary) {
+    window.goyaveLibrary = true;
     const side = '#Desktop_LeftSidebar_Id ';
     document.addEventListener('click', e => {
         if (e.target.closest(side + '[role=row],' + side + '[role=listitem],' + side + 'a'))
@@ -74,7 +67,7 @@ fun applyTweaks(web: WebView, url: String) {
                 (document.head || document.documentElement).appendChild(s);
             }
             s.textContent = ${JSONObject.quote(css)};
-            $LIBRARY_BUTTON
+            $LIBRARY_CLOSE
         })()""",
         null,
     )
