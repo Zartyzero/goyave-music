@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -60,7 +61,7 @@ private fun App(browser: Browser) {
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
     BackHandler(enabled = tab != Tab.HOME) { tab = Tab.HOME }
     Scaffold(bottomBar = {
-        NavigationBar {
+        if (tab != Tab.PLATFORMS || browser.choosing || browser.platform == null) NavigationBar {
             Tab.entries.forEach {
                 NavigationBarItem(
                     selected = tab == it,
@@ -90,6 +91,10 @@ private fun App(browser: Browser) {
                 Tab.LIBRARY -> Text("Not implemented yet.")
                 Tab.PLUGINS -> Text("Not implemented yet (Milestone 5).")
                 Tab.SETTINGS -> {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Adapt websites to the app", Modifier.weight(1f))
+                        Switch(browser.tweaks, { browser.toggleTweaks(it) })
+                    }
                     var confirm by remember { mutableStateOf(false) }
                     Button({ confirm = true }) { Text("Clear website data") }
                     if (confirm) AlertDialog(

@@ -10,6 +10,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -32,7 +33,7 @@ fun PlatformScreen(browser: Browser) {
         if (browser.fullscreen != null) browser.exitFullscreen() else browser.view?.goBack()
     }
     Column(Modifier.fillMaxSize()) {
-        Row {
+        Row(Modifier.height(40.dp)) {
             IconButton({ browser.choosing = true }) { Icon(Icons.Filled.Menu, "All platforms") }
             IconButton({ browser.view?.goBack() }, enabled = browser.canGoBack) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back")
@@ -42,17 +43,25 @@ fun PlatformScreen(browser: Browser) {
             }
             IconButton({ browser.view?.reload() }) { Icon(Icons.Filled.Refresh, "Refresh") }
         }
-        if (browser.progress < 100) {
-            LinearProgressIndicator(progress = { browser.progress / 100f }, modifier = Modifier.fillMaxWidth())
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            if (web != null) key(web) {
+                AndroidView(
+                    factory = { web.also { (it.parent as? ViewGroup)?.removeView(it) } },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            // Drawn over the page: resizing the WebView would make the site lay out again.
+            Progress(browser, Modifier.fillMaxWidth().align(Alignment.TopCenter))
+            if (browser.failed) Button({ browser.view?.reload() }, Modifier.align(Alignment.Center)) {
+                Text("Page failed to load. Tap to retry.")
+            }
         }
-        if (browser.failed) {
-            TextButton({ browser.view?.reload() }) { Text("Page failed to load. Tap to retry.") }
-        }
-        if (web != null) key(web) {
-            AndroidView(
-                factory = { web.also { (it.parent as? ViewGroup)?.removeView(it) } },
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-            )
-        }
+    }
+}
+
+@Composable
+private fun Progress(browser: Browser, modifier: Modifier) {
+    if (browser.progress < 100) {
+        LinearProgressIndicator(progress = { browser.progress / 100f }, modifier = modifier)
     }
 }

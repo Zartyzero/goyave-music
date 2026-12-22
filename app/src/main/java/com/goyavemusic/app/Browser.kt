@@ -31,6 +31,18 @@ class Browser(private val activity: Activity) {
     var fullscreen by mutableStateOf<View?>(null)
         private set
     private var fullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    var tweaks by mutableStateOf(prefs.getBoolean("tweaks", true))
+        private set
+
+    fun toggleTweaks(on: Boolean) {
+        tweaks = on
+        prefs.edit().putBoolean("tweaks", on).apply()
+        view?.reload()
+    }
+
+    private fun tweak(web: WebView, url: String) {
+        if (tweaks) applyTweaks(web, url)
+    }
 
     fun open(target: Platform) {
         val reload = view == null || target != platform
@@ -61,6 +73,8 @@ class Browser(private val activity: Activity) {
             }
             return true
         }
+        override fun onPageCommitVisible(v: WebView, url: String) = tweak(v, url)
+        override fun onPageFinished(v: WebView, url: String) = tweak(v, url)
         override fun onPageStarted(v: WebView, url: String, favicon: Bitmap?) { failed = false }
         override fun doUpdateVisitedHistory(v: WebView, url: String, isReload: Boolean) {
             canGoBack = v.canGoBack()
