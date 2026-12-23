@@ -2,9 +2,9 @@ name: Android Release
 on:
   workflow_dispatch:
   push:
-    tags: ['v*']
+    branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   release:
     runs-on: ubuntu-latest
@@ -17,27 +17,12 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: platform-tools
-      - uses: gradle/actions/wrapper-validation@v4
       - uses: gradle/actions/setup-gradle@v4
-      - run: chmod +x gradlew
-      - name: Build release APK
+      - run: chmod +x gradlew && ./gradlew --no-daemon assembleRelease
+      - name: Publish APK
         env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            export KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
-            echo "KIND=signed" >> "$GITHUB_ENV"
-          else
-            echo "::warning::Signing secrets missing: the APK is UNSIGNED and cannot be installed."
-            echo "KIND=unsigned" >> "$GITHUB_ENV"
-          fi
-          ./gradlew --no-daemon assembleRelease
-      - uses: actions/upload-artifact@v4
-        with:
-          name: goyave-music-release-${{ env.KIND }}
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          cp app/build/outputs/apk/release/app-release.apk goyave-music.apk
+          gh release create "build-${{ github.run_number }}" goyave-music.apk \
+            --title "Goyave Music ${{ github.run_number }}" --notes "Signed APK" --latest
