@@ -50,7 +50,7 @@ private fun Controls(browser: Browser, track: Track, size: Dp) {
 }
 
 @Composable
-private fun Artwork(url: String, modifier: Modifier) {
+fun Artwork(url: String, modifier: Modifier) {
     var image by remember(url) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(url) {
         if (url.startsWith("https://")) image = withContext(Dispatchers.IO) {

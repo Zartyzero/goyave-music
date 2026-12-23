@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 private enum class Tab(val title: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
     PLATFORMS("Platforms", Icons.Filled.PlayArrow),
-    LIBRARY("Library", Icons.Filled.Favorite),
+    YOUTUBE("YouTube", Icons.Filled.Search),
     PLUGINS("Plugins", Icons.Filled.Build),
     SETTINGS("Settings", Icons.Filled.Settings),
 }
@@ -75,6 +75,9 @@ private fun App(browser: Browser) {
         val area = Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()
         if (tab == Tab.PLATFORMS) {
             Box(area) { PlatformScreen(browser) }
+        } else if (tab == Tab.YOUTUBE) {
+            // Stops Spotify before a video starts, so the two never play together.
+            Box(area) { YouTubeScreen(onPlay = { browser.destroy() }) }
         } else Column(
             area
                 .verticalScroll(rememberScrollState()).padding(16.dp),
@@ -88,7 +91,7 @@ private fun App(browser: Browser) {
                     else Button({ browser.open(last); tab = Tab.PLATFORMS }) { Text("Resume ${last.title}") }
                 }
                 Tab.PLATFORMS -> Unit
-                Tab.LIBRARY -> Text("Not implemented yet.")
+                Tab.YOUTUBE -> Unit
                 Tab.PLUGINS -> Text("Not implemented yet (Milestone 5).")
                 Tab.SETTINGS -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
