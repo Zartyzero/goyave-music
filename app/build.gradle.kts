@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
-val keystore: String? = System.getenv("KEYSTORE_FILE") ?: file("goyave.keystore").takeIf { it.exists() }?.path
+val keystore: String? = System.getenv("KEYSTORE_FILE")
 android {
     namespace = "com.goyavemusic.app"
     compileSdk = 35
@@ -17,9 +17,9 @@ android {
     signingConfigs {
         if (keystore != null) create("release") {
             storeFile = file(keystore)
-            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "goyave-app"
-            keyAlias = System.getenv("KEY_ALIAS") ?: "goyave"
-            keyPassword = System.getenv("KEY_PASSWORD") ?: "goyave-app"
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = System.getenv("KEY_ALIAS")
+            keyPassword = System.getenv("KEY_PASSWORD")
         }
     }
     buildTypes {

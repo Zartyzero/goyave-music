@@ -11,3 +11,5 @@ On GitHub, the debug APK is the `goyave-music-debug` artifact of the Android CI 
 
 ## Release signing
 Set the secrets KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD. Without them the release APK is unsigned.
+
+Not affiliated with or endorsed by Spotify, Google or YouTube.
