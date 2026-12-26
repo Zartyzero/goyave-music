@@ -1,4 +1,4 @@
-package com.goyavemusic.app
+package app.tsukine
 
 import android.net.Uri
 import android.webkit.WebView
@@ -34,7 +34,6 @@ $GRID > :has([data-testid="now-playing-bar"]), $GRID > [data-testid="now-playing
 #Desktop_LeftSidebar_Id, #Desktop_PanelContainer_Id, $GRID > :has(> #Desktop_PanelContainer_Id),
 #global-nav-bar a[href*="download"], [data-testid="upgrade-button"] { display: none !important; }
 html.goyave-has-track [data-testid="now-playing-bar"] { display: none !important; }
-body:has([data-testid="user-widget-link"]) #global-nav-bar { display: none !important; }
 html.goyave-library #Desktop_LeftSidebar_Id { display: flex !important; position: fixed !important;
     inset: 0 !important; width: auto !important; z-index: 9998 !important;
     background: #121212 !important; }

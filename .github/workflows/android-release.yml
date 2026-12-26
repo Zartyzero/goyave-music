@@ -10,6 +10,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: cd ui && npm ci && npm run build
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,7 +29,7 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          test -n "$KEYSTORE_BASE64" || { echo "::error::Signing secrets are missing"; exit 1; }
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Signing secrets are missing, run publish.sh"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.p12"
           chmod +x gradlew
@@ -34,6 +38,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk goyave-music.apk
-          gh release create "build-${{ github.run_number }}" goyave-music.apk \
-            --title "Goyave Music ${{ github.run_number }}" --notes "Signed APK" --latest
+          cp app/build/outputs/apk/release/app-release.apk tsukine.apk
+          gh release create "build-${{ github.run_number }}" tsukine.apk \
+            --title "Tsukine ${{ github.run_number }}" --notes "Signed APK" --latest

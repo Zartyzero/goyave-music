@@ -1,0 +1,60 @@
+import { useEffect, useRef, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
+import { Backdrop, Btn, useNowPlaying } from "./shared";
+
+type Line = { at: number; text: string };
+
+export default function Lyrics() {
+  const track = useNowPlaying(500);
+  const control = (action: string) => invoke("control", { action });
+  const [lines, setLines] = useState<Line[]>([]);
+  const [status, setStatus] = useState("Play a song to see its lyrics.");
+  const current = useRef<HTMLParagraphElement>(null);
+
+  useEffect(() => {
+    if (!track) return;
+    const abort = new AbortController();
+    setLines([]);
+    setStatus("Searching for lyrics…");
+    const query = new URLSearchParams({ track_name: track.title, artist_name: track.artist });
+    fetch(`https://lrclib.net/api/search?${query}`, { signal: abort.signal })
+      .then(r => r.ok ? r.json() : Promise.reject())
+      .then((found: { syncedLyrics?: string; plainLyrics?: string }[]) => {
+        const synced = found.find(f => f.syncedLyrics)?.syncedLyrics;
+        const plain = found.find(f => f.plainLyrics)?.plainLyrics;
+        setLines(synced
+          ? synced.split("\n").flatMap(l => {
+              const m = l.match(/^\[(\d+):([\d.]+)\](.*)/);
+              return m ? [{ at: +m[1] * 60 + +m[2], text: m[3].trim() || "♪" }] : [];
+            })
+          : (plain?.split("\n") ?? []).map(text => ({ at: Infinity, text })));
+        setStatus(synced || plain ? "" : "No lyrics found for this song.");
+      })
+      .catch(() => { if (!abort.signal.aborted) setStatus("Couldn’t reach the lyrics service."); });
+    return () => abort.abort();
+  }, [track?.title, track?.artist]);
+
+  const active = track ? lines.reduce((found, l, i) => l.at <= track.position ? i : found, -1) : -1;
+  useEffect(() => { const line = current.current, box = line?.parentElement;
+    if (line && box) box.scrollTo({ top: line.offsetTop - (box.clientHeight - line.clientHeight) / 2, behavior: "smooth" }); }, [active]);
+
+  if (!track) return <p className="empty">Play a song to see its lyrics.</p>;
+  return <div className="lyrics">
+    <Backdrop art={track.art} />
+    <aside>
+      {track.art && <img src={track.art} alt="" />}
+      <h1>{track.title}</h1><p>{track.artist}</p>
+      <progress aria-label="Song progress" max={track.duration || 1} value={Math.min(track.position, track.duration)} />
+      <div className="controls">
+        <Btn icon="prev" label="Previous" onClick={() => control("prev")} />
+        <Btn icon={track.playing ? "pause" : "play"} label={track.playing ? "Pause" : "Play"} onClick={() => control("play")} />
+        <Btn icon="next" label="Next" onClick={() => control("next")} />
+      </div>
+    </aside>
+    <div className="lines">
+      {status && <p role="status">{status}</p>}
+      {lines.map((l, i) => <p key={i} className={i === active ? "on" : ""} ref={i === active ? current : undefined}
+        {...(Number.isFinite(l.at) && { role: "button", tabIndex: 0, title: "Play from here", onClick: () => control(`seek:${l.at}`), onKeyDown: (e: { key: string }) => e.key === "Enter" && control(`seek:${l.at}`) })}>{l.text}</p>)}
+    </div>
+  </div>;
+}
